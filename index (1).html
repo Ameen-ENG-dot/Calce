@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>حاسبة ساعات وأجرة العامل</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f172a;
+      --accent: #0ea5e9;
+      --accent-dark: #0284c7;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 0 92px 0;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Sticky Top Summary Bar */
+    .summary-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 14px 16px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.2);
+    }
+
+    .summary-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .wage-value {
+      font-size: 26px;
+      font-weight: 800;
+      color: #38bdf8;
+      line-height: 1.15;
+      word-break: break-all;
+    }
+
+    .hours-main {
+      font-size: 20px;
+      font-weight: 800;
+      color: #34d399;
+      line-height: 1.2;
+    }
+
+    .hours-dec {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 3px;
+      font-weight: 600;
+    }
+
+    .summary-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-top {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn-top:active {
+      transform: scale(0.97);
+    }
+
+    .btn-copy {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .btn-reset {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 14px 14px 20px 14px;
+    }
+
+    /* Hourly Rate Card */
+    .rate-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .rate-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .rate-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .rate-input {
+      width: 100%;
+      font-size: 22px;
+      font-weight: 800;
+      padding: 12px 14px 12px 44px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      color: var(--text);
+      background: #f8fafc;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .rate-input:focus {
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+
+    .clear-rate-btn {
+      position: absolute;
+      left: 10px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .clear-rate-btn:active {
+      background: #cbd5e1;
+    }
+
+    .hint-bar {
+      font-size: 12px;
+      color: var(--muted);
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* Days List */
+    .days-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .day-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+    }
+
+    .day-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .day-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .overnight-badge {
+      font-size: 11px;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      display: none;
+    }
+
+    .overnight-badge.show {
+      display: inline-block;
+    }
+
+    .day-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      border: none;
+      background: #f1f5f9;
+      color: #475569;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .icon-btn.del {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .time-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .time-input {
+      width: 100%;
+      font-size: 20px;
+      font-weight: 800;
+      padding: 11px 10px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      color: var(--text);
+      outline: none;
+      text-align: center;
+      direction: ltr;
+      letter-spacing: 1px;
+    }
+
+    .time-input:focus {
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+
+    .time-input.invalid {
+      border-color: var(--danger);
+      background: #fef2f2;
+    }
+
+    .day-footer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .day-hours {
+      color: #0f172a;
+      font-weight: 800;
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .day-wage {
+      color: #059669;
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    /* Fixed Bottom Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      gap: 10px;
+      z-index: 40;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    .bottom-inner {
+      max-width: 540px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-add {
+      flex: 1.3;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 12px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-add:active {
+      background: var(--accent-dark);
+    }
+
+    .btn-add-week {
+      flex: 1;
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 12px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-add-week:active {
+      opacity: 0.9;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .toast-undo {
+      background: #38bdf8;
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Top Summary -->
+  <header class="summary-bar">
+    <div class="summary-top">
+      <div class="stat-box">
+        <div class="stat-label">إجمالي وقت العمل</div>
+        <div class="hours-main" id="totalHoursHM">0 س 0 د</div>
+        <div class="hours-dec" id="totalHoursDec">0.00 ساعة</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">الأجرة الكلية</div>
+        <div class="wage-value" id="totalWage">0</div>
+      </div>
+    </div>
+    <div class="summary-actions">
+      <button class="btn-top btn-copy" onclick="copyResult()">📋 نسخ النتيجة</button>
+      <button class="btn-top btn-reset" onclick="resetWorker()">🔄 تصفير (عامل جديد)</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hourly Rate -->
+    <section class="rate-card">
+      <label class="rate-label" for="hourlyRate">أجرة الساعة الواحدة</label>
+      <div class="rate-input-wrap">
+        <input
+          type="number"
+          inputmode="decimal"
+          id="hourlyRate"
+          class="rate-input"
+          placeholder="أدخل أجرة الساعة..."
+          oninput="updateAllCalculations()"
+        />
+        <button class="clear-rate-btn" type="button" onclick="clearRate()" title="مسح الأجرة">×</button>
+      </div>
+    </section>
+
+    <div class="hint-bar">
+      اكتب الوقت مباشرة بالأرقام (مثال: اكتب 0830 لتصبح 08:30، أو 1645 لتصبح 16:45)
+    </div>
+
+    <!-- Days Container -->
+    <section class="days-list" id="daysList"></section>
+  </main>
+
+  <!-- Fixed Bottom Buttons -->
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <button class="btn-add" onclick="addDay()">+ إضافة يوم</button>
+      <button class="btn-add-week" onclick="addSixDays()">+ 6 أيام</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">
+    <span id="toastMsg"></span>
+    <button class="toast-undo" id="toastUndoBtn" style="display:none;" onclick="undoReset()">تراجع</button>
+  </div>
+
+  <script>
+    let days = [{ start: '08:00', end: '16:00' }];
+    let lastBackup = null;
+    let toastTimer = null;
+
+    // Convert Arabic/Persian digits to Western digits
+    function toEnglishDigits(str) {
+      return String(str || '')
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+        .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+    }
+
+    function formatNumber(num) {
+      if (isNaN(num) || num === 0) return '0';
+      return Number(num.toFixed(2)).toLocaleString('en-US', {
+        maximumFractionDigits: 2
+      });
+    }
+
+    // Parse flexible typed time (e.g. "08:30", "8:30", "0830", "830", "8")
+    function parseTimeToMinutes(str) {
+      const clean = toEnglishDigits(str).trim();
+      if (!clean) return null;
+
+      let h = 0, m = 0;
+      if (clean.includes(':')) {
+        const parts = clean.split(':');
+        if (parts.length !== 2) return null;
+        if (parts[0] === '' || parts[1] === '') return null;
+        h = parseInt(parts[0], 10);
+        m = parseInt(parts[1], 10);
+      } else {
+        const digits = clean.replace(/\D/g, '');
+        if (digits.length === 0) return null;
+        if (digits.length <= 2) {
+          h = parseInt(digits, 10);
+          m = 0;
+        } else if (digits.length === 3) {
+          h = parseInt(digits.slice(0, 1), 10);
+          m = parseInt(digits.slice(1, 3), 10);
+        } else {
+          h = parseInt(digits.slice(0, 2), 10);
+          m = parseInt(digits.slice(2, 4), 10);
+        }
+      }
+
+      if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+        return null;
+      }
+      return h * 60 + m;
+    }
+
+    function formatMinutesToHHMM(totalMins) {
+      const h = String(Math.floor(totalMins / 60)).padStart(2, '0');
+      const m = String(totalMins % 60).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function calcDay(startStr, endStr) {
+      const startM = parseTimeToMinutes(startStr);
+      const endM = parseTimeToMinutes(endStr);
+      if (startM === null || endM === null) {
+        return { mins: 0, overnight: false, valid: false };
+      }
+      let diff = endM - startM;
+      let overnight = false;
+      if (diff < 0) {
+        diff += 24 * 60;
+        overnight = true;
+      }
+      return { mins: diff, overnight, valid: true };
+    }
+
+    function renderDays() {
+      const list = document.getElementById('daysList');
+      list.innerHTML = '';
+
+      days.forEach((day, index) => {
+        const card = document.createElement('div');
+        card.className = 'day-card';
+        card.id = `day-card-${index}`;
+        card.innerHTML = `
+          <div class="day-header">
+            <div class="day-title">
+              <span>اليوم ${index + 1}</span>
+              <span class="overnight-badge" id="overnight-${index}">دوام ليلي</span>
+            </div>
+            <div class="day-actions">
+              <button class="icon-btn" type="button" onclick="duplicateDay(${index})">تكرار</button>
+              ${days.length > 1 ? `<button class="icon-btn del" type="button" onclick="removeDay(${index})">حذف</button>` : ''}
+            </div>
+          </div>
+          <div class="time-grid">
+            <div class="time-field">
+              <label>وقت الدخول</label>
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="5"
+                placeholder="08:00"
+                class="time-input"
+                id="start-${index}"
+                value="${day.start}"
+                oninput="handleTimeInput(${index}, 'start', this)"
+                onblur="handleTimeBlur(${index}, 'start', this)"
+                onfocus="this.select()"
+              />
+            </div>
+            <div class="time-field">
+              <label>وقت الخروج</label>
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="5"
+                placeholder="16:00"
+                class="time-input"
+                id="end-${index}"
+                value="${day.end}"
+                oninput="handleTimeInput(${index}, 'end', this)"
+                onblur="handleTimeBlur(${index}, 'end', this)"
+                onfocus="this.select()"
+              />
+            </div>
+          </div>
+          <div class="day-footer">
+            <span class="day-hours" id="day-hours-${index}">0 س 0 د (0.00 س)</span>
+            <span class="day-wage" id="day-wage-${index}">0</span>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+
+      updateAllCalculations();
+    }
+
+    function handleTimeInput(index, field, inputEl) {
+      let val = toEnglishDigits(inputEl.value).replace(/[^0-9:]/g, '');
+
+      // Auto-insert colon when typing 3rd or 4th digit without colon
+      if (!val.includes(':') && val.length >= 3) {
+        val = val.slice(0, 2) + ':' + val.slice(2, 4);
+      }
+
+      // Prevent multiple colons
+      const parts = val.split(':');
+      if (parts.length > 2) {
+        val = parts[0] + ':' + parts.slice(1).join('').slice(0, 2);
+      }
+
+      inputEl.value = val;
+      days[index][field] = val;
+
+      // Visual validation
+      const parsed = parseTimeToMinutes(val);
+      if (val.length >= 4 && parsed === null) {
+        inputEl.classList.add('invalid');
+      } else {
+        inputEl.classList.remove('invalid');
+      }
+
+      updateAllCalculations();
+    }
+
+    function handleTimeBlur(index, field, inputEl) {
+      const parsed = parseTimeToMinutes(inputEl.value);
+      if (parsed !== null) {
+        const formatted = formatMinutesToHHMM(parsed);
+        inputEl.value = formatted;
+        days[index][field] = formatted;
+        inputEl.classList.remove('invalid');
+      } else if (inputEl.value.trim() !== '') {
+        inputEl.classList.add('invalid');
+      }
+      updateAllCalculations();
+    }
+
+    function updateAllCalculations() {
+      const rate = parseFloat(toEnglishDigits(document.getElementById('hourlyRate').value)) || 0;
+      let totalMins = 0;
+
+      days.forEach((day, index) => {
+        const { mins, overnight } = calcDay(day.start, day.end);
+        totalMins += mins;
+
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        const decHours = mins / 60;
+        const dayWage = decHours * rate;
+
+        const hoursEl = document.getElementById(`day-hours-${index}`);
+        const wageEl = document.getElementById(`day-wage-${index}`);
+        const badgeEl = document.getElementById(`overnight-${index}`);
+
+        if (hoursEl) hoursEl.textContent = `${h} س ${m} د (${decHours.toFixed(2)} س)`;
+        if (wageEl) wageEl.textContent = formatNumber(dayWage);
+        if (badgeEl) badgeEl.classList.toggle('show', overnight);
+      });
+
+      const totalH = Math.floor(totalMins / 60);
+      const totalM = totalMins % 60;
+      const totalDec = totalMins / 60;
+      const totalWage = totalDec * rate;
+
+      document.getElementById('totalHoursHM').textContent = `${totalH} س ${totalM} د`;
+      document.getElementById('totalHoursDec').textContent = `${totalDec.toFixed(2)} ساعة`;
+      document.getElementById('totalWage').textContent = formatNumber(totalWage);
+    }
+
+    function addDay() {
+      const last = days[days.length - 1] || { start: '08:00', end: '16:00' };
+      days.push({ start: last.start, end: last.end });
+      renderDays();
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function addSixDays() {
+      const last = days[days.length - 1] || { start: '08:00', end: '16:00' };
+      for (let i = 0; i < 6; i++) {
+        days.push({ start: last.start, end: last.end });
+      }
+      renderDays();
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      showToast('تمت إضافة 6 أيام');
+    }
+
+    function duplicateDay(index) {
+      const d = days[index];
+      days.splice(index + 1, 0, { start: d.start, end: d.end });
+      renderDays();
+    }
+
+    function removeDay(index) {
+      if (days.length <= 1) return;
+      days.splice(index, 1);
+      renderDays();
+    }
+
+    function clearRate() {
+      const input = document.getElementById('hourlyRate');
+      input.value = '';
+      input.focus();
+      updateAllCalculations();
+    }
+
+    function resetWorker() {
+      const rateInput = document.getElementById('hourlyRate');
+      lastBackup = {
+        rate: rateInput.value,
+        days: JSON.parse(JSON.stringify(days))
+      };
+
+      rateInput.value = '';
+      days = [{ start: '08:00', end: '16:00' }];
+      renderDays();
+      rateInput.focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('تم التصفير لعامل جديد', true);
+    }
+
+    function undoReset() {
+      if (!lastBackup) return;
+      document.getElementById('hourlyRate').value = lastBackup.rate;
+      days = lastBackup.days;
+      lastBackup = null;
+      renderDays();
+      hideToast();
+    }
+
+    function copyResult() {
+      const wage = document.getElementById('totalWage').textContent;
+      const hm = document.getElementById('totalHoursHM').textContent;
+      const dec = document.getElementById('totalHoursDec').textContent;
+      const rate = document.getElementById('hourlyRate').value || '0';
+
+      const text = `حساب العامل:
+• عدد الأيام: ${days.length}
+• إجمالي وقت العمل: ${hm} (${dec})
+• أجرة الساعة: ${rate}
+• الأجرة الكلية: ${wage}`;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('تم نسخ النتيجة بنجاح');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('تم نسخ النتيجة بنجاح');
+    }
+
+    function showToast(msg, allowUndo = false) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastUndoBtn').style.display = allowUndo ? 'inline-block' : 'none';
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        hideToast();
+      }, allowUndo ? 5000 : 2500);
+    }
+
+    function hideToast() {
+      document.getElementById('toast').classList.remove('show');
+    }
+
+    // Initial render
+    renderDays();
+  </script>
+</body>
+</html>
